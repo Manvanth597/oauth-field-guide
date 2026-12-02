@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "oauth-field-guide",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oauth-field-guide",
+      // Replace with the id printed by: npx wrangler d1 create oauth-field-guide
+      "database_id": "REPLACE_WITH_YOUR_D1_ID"
+    }
+  ],
+  "vars": {
+    // Your n8n production webhook URL, e.g. https://agent.yourdomain.com/webhook/oauth-guide
+    "N8N_WEBHOOK_URL": "http://localhost:5678/webhook/oauth-guide",
+    // Leave empty in production. Set it in dev when n8n can't reach the URL the browser uses
+    // (for n8n in Docker: http://host.docker.internal:8787)
+    "PUBLIC_ORIGIN": ""
+  }
+  // Secrets (never in this file):
+  //   npx wrangler secret put AGENT_SECRET     -> must match n8n credential "Agent webhook secret"
+  //   npx wrangler secret put CALLBACK_SECRET  -> must match n8n credential "Worker callback secret"
+}

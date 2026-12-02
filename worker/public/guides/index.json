@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "github",
+    "app_name": "GitHub",
+    "website": "https://github.com",
+    "category": "Developer tools",
+    "difficulty": 1,
+    "difficulty_label": "Easy",
+    "headline": "Working OAuth app in about 15 minutes, with no review by GitHub. For org repos, your customers' org owners may have to approve the app."
+  }
+]

@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "slug": "github",
+  "app_name": "GitHub",
+  "category": "Developer tools",
+  "website": "https://github.com",
+  "generated": {
+    "by": "seed",
+    "at": "2026-11-30",
+    "notes": "Hand-built from GitHub docs, then corrected using a manual registration on 30 Nov 2026."
+  },
+  "verdict": {
+    "headline": "You can have a working OAuth app in about 15 minutes. GitHub doesn't review OAuth apps, but your customers' organization owners may have to approve your app before it can see their org's repositories.",
+    "difficulty": 1,
+    "difficulty_label": "Easy"
+  },
+  "tiers": [
+    {
+      "name": "Sign in and read the user's profile",
+      "scopes": [
+        "read:user",
+        "user:email"
+      ],
+      "difficulty": 1,
+      "time_to_first_token": "~15 minutes",
+      "time_to_production": "Same day",
+      "review": "none",
+      "why": "Registration is one form. Nothing gets reviewed before you go live.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s2",
+        "note": "The creation docs don't describe any review step."
+      }
+    },
+    {
+      "name": "Read or write the user's repositories, including private ones",
+      "scopes": [
+        "repo"
+      ],
+      "difficulty": 2,
+      "time_to_first_token": "~15 minutes",
+      "time_to_production": "Same day for personal repos. For org repos, it depends on each customer's org owner.",
+      "review": "conditional",
+      "why": "GitHub doesn't review your app. But new organizations block OAuth apps by default, so an owner has to approve your app before it can reach that org's repositories.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s3"
+      }
+    }
+  ],
+  "effort": {
+    "hands_on": "15–30 minutes",
+    "waiting": "None for the app itself. Org-owner approvals happen per customer and can take any amount of time.",
+    "evidence": {
+      "status": "sourced",
+      "source": "s2"
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A GitHub account (personal or organization) to own the app. Each account can own up to 100 OAuth apps.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s2"
+      }
+    },
+    {
+      "text": "A public homepage URL and at least one callback URL. You can register up to 10 callback URLs.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s2"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "phase": "create",
+      "title": "Decide between an OAuth app and a GitHub App",
+      "owner": "you",
+      "detail": "GitHub's docs suggest considering a GitHub App instead. GitHub Apps use fine-grained permissions and short-lived tokens, and they can act without a user. Pick an OAuth app if all you need is to act as the signed-in user.",
+      "minutes": "5",
+      "evidence": {
+        "status": "sourced",
+        "source": "s2"
+      }
+    },
+    {
+      "phase": "create",
+      "title": "Register the OAuth app",
+      "owner": "you",
+      "detail": "Go to Settings → Developer settings → OAuth Apps → New OAuth App. Heads up: the docs call the callback field 'Authorization callback URL', but the live form (checked 30 Nov 2026) labels it 'Redirect URIs'.",
+      "fields": [
+        {
+          "name": "Application name",
+          "value": "Your product name. It's public, so leave out internal names or URLs."
+        },
+        {
+          "name": "Homepage URL",
+          "value": "https://yourproduct.com"
+        },
+        {
+          "name": "Redirect URI",
+          "value": "https://yourproduct.com/oauth/github/callback. Add up to 10 with \"Add redirect URI\". For local dev use http://127.0.0.1:<port>/callback"
+        },
+        {
+          "name": "Allow wildcard matching",
+          "value": "Leave unchecked (the default). With it on, tokens can be sent to any subdomain or sub-path of the URI."
+        },
+        {
+          "name": "Enable Device Flow",
+          "value": "Only for CLI or TV-style apps"
+        },
+        {
+          "name": "Expire user access tokens",
+          "value": "On by default. Leave it on if your app can refresh tokens."
+        }
+      ],
+      "minutes": "5",
+      "evidence": {
+        "status": "tested",
+        "note": "Form fields seen in a manual registration on 30 Nov 2026. They differ from the docs' wording (s2)."
+      }
+    },
+    {
+      "phase": "create",
+      "title": "Generate and store the client secret",
+      "owner": "you",
+      "detail": "Click 'Generate a new client secret' and copy it right away into your secrets manager. After you leave the page, GitHub only shows a masked version (the last 8 characters), so if you lose it you must generate a new one. It belongs on your server only, never in the browser.",
+      "minutes": "2",
+      "evidence": {
+        "status": "tested",
+        "note": "Checked on 30 Nov 2026: the settings page shows the secret masked (*****xxxxxxxx)."
+      }
+    },
+    {
+      "phase": "connect",
+      "title": "Send users to the authorize URL",
+      "owner": "agent",
+      "detail": "GET https://github.com/login/oauth/authorize with client_id, redirect_uri, scope, state, and a PKCE code_challenge (S256 only, since 'plain' isn't supported). Abort the flow if the state value that comes back doesn't match the one you sent.",
+      "minutes": "—",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "phase": "connect",
+      "title": "Exchange the code for tokens within 10 minutes",
+      "owner": "agent",
+      "detail": "POST https://github.com/login/oauth/access_token with client_id, client_secret, code, redirect_uri and code_verifier. With expiring tokens on (the default), the response contains access_token, expires_in (28800 = 8 hours), refresh_token, refresh_token_expires_in (about 6 months), scope and token_type. Each refresh token works only once.",
+      "minutes": "—",
+      "evidence": {
+        "status": "tested",
+        "note": "Manual exchange on 30 Nov 2026 returned expires_in=28800, which matches the docs. refresh_token_expires_in came back as 15638399 (~181 days) vs. the docs' example 15897600 (~184 days), so treat it as 'about 6 months'."
+      }
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "read:user",
+      "grants": "Read the user's profile data",
+      "review": "none",
+      "evidence": {
+        "status": "inferred",
+        "note": "Scope meaning taken from GitHub's scope reference. That page hasn't been checked in this pass."
+      }
+    },
+    {
+      "scope": "user:email",
+      "grants": "Read the user's email addresses",
+      "review": "none",
+      "evidence": {
+        "status": "inferred",
+        "note": "Same as above."
+      }
+    },
+    {
+      "scope": "repo",
+      "grants": "Full access to public and private repositories",
+      "review": "conditional",
+      "evidence": {
+        "status": "sourced",
+        "source": "s3",
+        "note": "No review by GitHub. Each customer org may need owner approval."
+      }
+    }
+  ],
+  "approval": {
+    "summary": "GitHub doesn't approve OAuth apps. The real gate is on the customer's side: in organizations, members can't authorize OAuth apps to org resources unless an org owner approves the app.",
+    "when_required": "Whenever your users want the app to reach repositories owned by an organization with OAuth app access restrictions turned on. That's the default for new organizations.",
+    "asks_for": [
+      "A request from the member",
+      "Approval by an org owner"
+    ],
+    "typical_wait": "Unknown. It depends on each customer.",
+    "evidence": {
+      "status": "sourced",
+      "source": "s3"
+    }
+  },
+  "nuances": [
+    {
+      "text": "Besides code and state, GitHub's redirect back to your app includes an 'iss' (issuer) parameter that identifies GitHub as the sender (RFC 9207). If your agent connects to several providers, check that iss matches the provider you sent the user to. That stops 'mix-up' attacks where a code from one provider gets redirected to another.",
+      "evidence": {
+        "status": "tested",
+        "note": "Seen in the callback URL during a manual flow on 30 Nov 2026 (iss=https%3A%2F%2Fgithub.com...). It wasn't mentioned on the docs page we read. The exact full value hasn't been recorded yet."
+      }
+    },
+    {
+      "text": "Redirect URIs must match exactly unless wildcard matching is turned on. Apps with a single callback URL created before 3 Aug 2026 have wildcard matching on by default, and GitHub recommends turning it off.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "text": "For loopback redirects (127.0.0.1 or ::1), the port doesn't need to match. GitHub recommends 127.0.0.1 over 'localhost'.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "text": "Each user/app/scope combination can have up to 10 tokens. Creating an 11th silently revokes an older one, starting with never-used tokens, then the least recently used.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "text": "The implicit grant isn't supported, and the token endpoint doesn't support CORS preflight. Browser-only apps need a backend for the token exchange.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "text": "If a user revokes your app, any SSH and deploy keys it created for them are deleted too.",
+      "evidence": {
+        "status": "sourced",
+        "source": "s1"
+      }
+    },
+    {
+      "text": "Rotating the secret: GitHub won't let you delete your only client secret ('You cannot delete the only client secret. Generate a new client secret first.'). Generate the new one, deploy it, then delete the old one, so there's no downtime.",
+      "evidence": {
+        "status": "tested",
+        "note": "Message seen on the app settings page, 30 Nov 2026."
+      }
+    },
+    {
+      "text": "The app settings page shows how many users have authorized the app, and has a 'Revoke all user tokens' button, your kill switch if the secret or tokens leak.",
+      "evidence": {
+        "status": "tested",
+        "note": "Seen on the app settings page, 30 Nov 2026."
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "GitHub's 404 page (\"This is not the web page you are looking for\") when opening the authorize link",
+      "cause": "GitHub doesn't recognise the client_id: a placeholder was left in, the ID was copied incompletely, or the client secret was pasted instead of the ID. There's no 'invalid client' message.",
+      "fix": "Copy the Client ID with the copy button on the app's settings page. It's the shorter, public value, not the secret.",
+      "who_sees": "you",
+      "evidence": {
+        "status": "tested",
+        "note": "Seen during a manual flow on 30 Nov 2026. The exact cause is being confirmed."
+      }
+    },
+    {
+      "symptom": "Be careful! The redirect_uri is not associated with this application.",
+      "cause": "The redirect_uri your app sent doesn't exactly match a registered redirect URI. A trailing slash is enough to trigger it (e.g. /callback/ vs /callback). GitHub shows this on its own page and does not redirect back to your app, so your server never sees the error.",
+      "fix": "Make the redirect_uri in your code match the registered value character for character, or register the variant too (up to 10 URIs). Keep 'Allow wildcard matching' off. Test the full flow after every domain or path change.",
+      "who_sees": "your users",
+      "evidence": {
+        "status": "tested",
+        "note": "Reproduced on 30 Nov 2026 by adding a trailing slash. GitHub also tells the user the app 'could be trying to redirect you to a website you weren't expecting', which reads like a phishing warning attached to your app's name."
+      }
+    },
+    {
+      "symptom": "{\"error\":\"bad_verification_code\",\"error_description\":\"The code passed is incorrect or expired.\"}",
+      "cause": "The code is more than 10 minutes old, was already used, or belongs to an authorization the user has since revoked. On Windows Command Prompt, copying the code together with '&state=...&iss=...' from the address bar also breaks the command, because '&' splits it.",
+      "fix": "Exchange the code right after the redirect, use each code only once, and keep the code_verifier for that user's session.",
+      "who_sees": "you",
+      "evidence": {
+        "status": "tested",
+        "note": "Exact response seen on 30 Nov 2026 when exchanging an old code after revoking the app. Matches the 10-minute expiry in the docs (s1)."
+      }
+    },
+    {
+      "symptom": "The app works for personal repos but can't see a customer's org repos",
+      "cause": "The organization has OAuth app access restrictions turned on (the default for new orgs).",
+      "fix": "Ask the user to request owner approval for your app, and explain this step in your onboarding.",
+      "who_sees": "your users",
+      "evidence": {
+        "status": "sourced",
+        "source": "s3"
+      }
+    }
+  ],
+  "handoff": {
+    "agent_can": [
+      "Pick the scopes you need and point out when a GitHub App would fit better",
+      "Pre-fill every registration field and the callback URL",
+      "Generate the authorize URL with state and PKCE",
+      "Probe the authorize and token endpoints to confirm they respond"
+    ],
+    "you_must": [
+      "Sign in to the GitHub account that will own the app",
+      "Submit the registration form and generate the client secret",
+      "Store the secret on your server",
+      "Get org owners at customer companies to approve the app",
+      "Rotate the client secret if it leaks (generate a new one first, then delete the old one)"
+    ]
+  },
+  "endpoints": {
+    "authorize": "https://github.com/login/oauth/authorize",
+    "token": "https://github.com/login/oauth/access_token",
+    "discovery": null,
+    "pkce": "S256 only",
+    "probes": []
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Authorizing OAuth apps — GitHub Docs",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "s2",
+      "title": "Creating an OAuth app — GitHub Docs",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "s3",
+      "title": "About OAuth app access restrictions — GitHub Docs",
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "accessed": "2026-11-30"
+    }
+  ],
+  "open_questions": []
+}
